@@ -56,7 +56,7 @@
   },
 
   "memory": {
-    "format": "{used}GiB {avail}GiB",
+    "format": "{used:.2f}GiB {avail:.2f}GiB",
     "states": {
       "warning": 75,
       "critical": 90,
