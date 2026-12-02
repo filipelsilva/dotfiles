@@ -74,6 +74,10 @@
     # Perl
     perl
 
+    # Ocaml
+    ocaml
+    ocamlformat
+
     # JSON
     jq
 

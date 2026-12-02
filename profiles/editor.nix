@@ -16,6 +16,7 @@ let
     jdt-language-server
     lua-language-server
     nil
+    ocamlPackages_latest.ocaml-lsp
     pyright
 
     rust-analyzer

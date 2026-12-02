@@ -204,6 +204,7 @@ local ensure_installed = {
 	"jdtls",
 	"lua_ls",
 	"nil_ls",
+	"ocamllsp",
 	"pyright",
 	"rust_analyzer",
 	"terraformls",
