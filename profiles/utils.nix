@@ -21,7 +21,7 @@
       procps
       bottom
       lm_sensors
-      nvtopPackages.full
+      nvtop
       tree
       bc # Calculator
       ascii
