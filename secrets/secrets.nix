@@ -16,4 +16,6 @@ in
 
   "cloudflare-dns-api-token.age".publicKeys = hosts;
   "ttyd-password.age".publicKeys = hosts;
+  "hetzner-restic-key.age".publicKeys = hosts;
+  "hetzner-restic-password.age".publicKeys = hosts;
 }
