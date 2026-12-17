@@ -139,6 +139,11 @@ autoload -Uz zmv
 # Add hooks to zsh
 autoload -Uz add-zsh-hook
 
+# Run-help (like bash's help)
+unalias run-help
+autoload run-help
+alias help=run-help
+
 # }}}
 
 # Prompt {{{
