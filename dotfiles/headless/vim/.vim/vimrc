@@ -318,7 +318,7 @@ endfor
 vnoremap . :normal .<CR>.
 
 " Run line as command, output here
-noremap Q yyp!!$SHELL<CR>
+noremap <Leader><Leader>s yyp!!$SHELL<CR>
 
 " Quickly edit the vimrc file
 nmap <Leader>v <Cmd>edit $MYVIMRC<CR>
