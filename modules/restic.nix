@@ -1,14 +1,14 @@
-# # N100 Hetzner Restic backup
+# N100 Hetzner Restic backup
 #
-# The N100 backup module is in `profiles/hetzner-restic.nix` and is imported by
+# The N100 backup configuration is in `modules/restic.nix` and is imported by
 # `hosts/N100/configuration.nix`. It is deliberately disabled until the Storage
 # Box account and encrypted credentials have been provisioned.
 #
-# Because this is a Git flake, make the new module visible to Nix before
+# Because this is a Git flake, make the new file visible to Nix before
 # evaluating or rebuilding:
 #
 # ```sh
-# git add -N profiles/hetzner-restic.nix
+# git add -N modules/restic.nix
 # ```
 #
 # The job backs up:
@@ -27,7 +27,7 @@
 # Restic encrypts data before sending it over SFTP. Its repository is under the
 # Storage Box sub-account home directory. The job runs daily, initializes the
 # repository if needed, limits SFTP to five connections, and prunes according to
-# the retention policy in the NixOS module.
+# the retention policy below.
 #
 # ## One-time Hetzner setup
 #
@@ -69,18 +69,18 @@
 # 8. Get the Storage Box host key with `ssh-keyscan -p 23 <hostname>`, then
 #    verify its SHA256 fingerprint against Hetzner's published Storage Box
 #    fingerprints before using it. Put the full verified public key in
-#    `modules.hetznerRestic.storageBoxHostKey`.
+#    `storageBox.hostKey` in `modules/restic.nix`.
 #
 # ## Enable and verify
 #
-# Set the following in `hosts/N100/configuration.nix`:
+# Set the following values in `modules/restic.nix`:
 #
 # ```nix
-# modules.hetznerRestic = {
+# storageBox = {
 #   enable = true;
-#   storageBoxUser = "<sub-account-username>";
-#   storageBoxHost = "<sub-account-hostname>";
-#   storageBoxHostKey = "<verified ssh-ed25519 public key>";
+#   user = "<sub-account-username>";
+#   host = "<sub-account-hostname>";
+#   hostKey = "<verified ssh-ed25519 public key>";
 # };
 # ```
 #
@@ -113,75 +113,43 @@
   ...
 }:
 let
-  inherit (lib)
-    mkEnableOption
-    mkIf
-    mkOption
-    types
-    ;
-
-  cfg = config.modules.hetznerRestic;
+  storageBox = {
+    enable = false;
+    user = null;
+    host = null;
+    hostKey = null;
+    repositoryPath = "n100-restic";
+  };
   snapshotName = "restic-upload-tmp";
   keySecretFile = "${inputs.self.outPath}/secrets/hetzner-restic-key.age";
   passwordSecretFile = "${inputs.self.outPath}/secrets/hetzner-restic-password.age";
 in
-{
-  options.modules.hetznerRestic = {
-    enable = mkEnableOption "encrypted Restic backups to a Hetzner Storage Box";
-
-    storageBoxUser = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = "Hetzner Storage Box sub-account username.";
-    };
-
-    storageBoxHost = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = "Hetzner Storage Box sub-account hostname.";
-    };
-
-    storageBoxHostKey = mkOption {
-      type = types.nullOr types.str;
-      default = null;
-      description = ''
-        Verified OpenSSH host public key for the Storage Box, in known_hosts
-        format (for example: ssh-ed25519 AAAA...).
-      '';
-    };
-
-    repositoryPath = mkOption {
-      type = types.str;
-      default = "n100-restic";
-      description = "Repository path relative to the Storage Box sub-account home.";
-    };
-  };
-
-  config = mkIf cfg.enable {
+if storageBox.enable then
+  {
     assertions = [
       {
-        assertion = cfg.storageBoxUser != null && cfg.storageBoxUser != "";
-        message = "Set modules.hetznerRestic.storageBoxUser before enabling Hetzner Restic backups.";
+        assertion = storageBox.user != null && storageBox.user != "";
+        message = "Set storageBox.user in modules/restic.nix before enabling Hetzner Restic backups.";
       }
       {
-        assertion = cfg.storageBoxHost != null && cfg.storageBoxHost != "";
-        message = "Set modules.hetznerRestic.storageBoxHost before enabling Hetzner Restic backups.";
+        assertion = storageBox.host != null && storageBox.host != "";
+        message = "Set storageBox.host in modules/restic.nix before enabling Hetzner Restic backups.";
       }
       {
-        assertion = cfg.storageBoxHostKey != null && cfg.storageBoxHostKey != "";
-        message = "Set modules.hetznerRestic.storageBoxHostKey to a host key verified against Hetzner's published fingerprint.";
+        assertion = storageBox.hostKey != null && storageBox.hostKey != "";
+        message = "Set storageBox.hostKey in modules/restic.nix to a host key verified against Hetzner's published fingerprint.";
       }
       {
-        assertion = !lib.hasPrefix "/" cfg.repositoryPath;
-        message = "modules.hetznerRestic.repositoryPath must be relative to the Storage Box home directory.";
+        assertion = !lib.hasPrefix "/" storageBox.repositoryPath;
+        message = "storageBox.repositoryPath in modules/restic.nix must be relative to the Storage Box home directory.";
       }
       {
         assertion = builtins.pathExists keySecretFile;
-        message = "Missing secrets/hetzner-restic-key.age; see docs/hetzner-restic.md.";
+        message = "Missing secrets/hetzner-restic-key.age; see the setup instructions in modules/restic.nix.";
       }
       {
         assertion = builtins.pathExists passwordSecretFile;
-        message = "Missing secrets/hetzner-restic-password.age; see docs/hetzner-restic.md.";
+        message = "Missing secrets/hetzner-restic-password.age; see the setup instructions in modules/restic.nix.";
       }
     ];
 
@@ -198,13 +166,13 @@ in
     };
 
     programs.ssh.knownHosts.hetzner-storagebox = {
-      hostNames = [ "[${cfg.storageBoxHost}]:23" ];
-      publicKey = cfg.storageBoxHostKey;
+      hostNames = [ "[${storageBox.host}]:23" ];
+      publicKey = storageBox.hostKey;
     };
 
     services.restic.backups.hetzner = {
       user = "root";
-      repository = "sftp://${cfg.storageBoxUser}@${cfg.storageBoxHost}:23/${cfg.repositoryPath}";
+      repository = "sftp://${storageBox.user}@${storageBox.host}:23/${storageBox.repositoryPath}";
       passwordFile = config.age.secrets.hetzner-restic-password.path;
 
       paths = [
@@ -215,7 +183,7 @@ in
       ];
 
       extraOptions = [
-        "sftp.command='ssh -p 23 -i ${config.age.secrets.hetzner-restic-key.path} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -s ${cfg.storageBoxUser}@${cfg.storageBoxHost} sftp'"
+        "sftp.command='ssh -p 23 -i ${config.age.secrets.hetzner-restic-key.path} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -s ${storageBox.user}@${storageBox.host} sftp'"
         "sftp.connections=5"
       ];
 
@@ -243,5 +211,6 @@ in
         "--keep-yearly 2"
       ];
     };
-  };
-}
+  }
+else
+  { }

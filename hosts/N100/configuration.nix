@@ -2,6 +2,7 @@
 {
   imports = [
     ../../modules/monit.nix
+    ../../modules/restic.nix
     ../../modules/user.nix
     ../../modules/wake-on-lan.nix
     ../../modules/wireguard.nix
@@ -14,7 +15,6 @@
     ../../profiles/firmware.nix
     ../../profiles/git-server.nix
     ../../profiles/gpg.nix
-    ../../profiles/hetzner-restic.nix
     ../../profiles/intel.nix
     ../../profiles/jellyfin.nix
     ../../profiles/kernel.nix
@@ -64,10 +64,6 @@
   };
 
   networking.hostId = "e4245170";
-
-  # Enable after creating the Hetzner sub-account, adding the encrypted
-  # agenix secrets, and pinning the verified Storage Box host key.
-  modules.hetznerRestic.enable = false;
 
   modules.monitoring = {
     enable = true;
