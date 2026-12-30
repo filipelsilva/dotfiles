@@ -10,7 +10,6 @@
     inotify-tools
     libimobiledevice
     ifuse
-    better-adb-sync
     android-tools
   ];
 
